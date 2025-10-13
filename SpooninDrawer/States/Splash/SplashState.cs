@@ -1,31 +1,32 @@
-﻿using Microsoft.Xna.Framework.Input;
-using SpooninDrawer.Objects;
-using System.IO;
-using System;
-using System.Collections.Generic;
-using System.Linq;
-using System.Text;
-using System.Threading.Tasks;
+﻿using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Audio;
+using Microsoft.Xna.Framework.Content;
+using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
+using MonoGame.Extended;
+using MonoGame.Extended.Screens;
 using SpooninDrawer.Engine.Input;
-using SpooninDrawer.Engine.States;
-using Microsoft.Xna.Framework;
-using SpooninDrawer.Engine.States.Gameplay;
 using SpooninDrawer.Engine.Objects;
+using SpooninDrawer.Engine.SaveData;
+using SpooninDrawer.Engine.Sound;
+using SpooninDrawer.Engine.States;
+using SpooninDrawer.Engine.States.Gameplay;
+using SpooninDrawer.Objects;
 using SpooninDrawer.Objects.Screens;
 using SpooninDrawer.Objects.Text;
 using SpooninDrawer.States.Dev;
-using Microsoft.Xna.Framework.Content;
-using MonoGame.Extended.Screens;
-using System.ComponentModel;
-using Microsoft.Xna.Framework.Graphics;
-using static SpooninDrawer.States.Splash.SplashInputCommand;
-using System.Data;
-using SpooninDrawer.Engine.Sound;
-using Microsoft.Xna.Framework.Audio;
 using SpooninDrawer.States.Gameplay;
-using static SpooninDrawer.Objects.Screens.SettingsScreen;
-using SpooninDrawer.Engine.SaveData;
+using System;
+using System.Collections.Generic;
+using System.ComponentModel;
+using System.Data;
 using System.Diagnostics;
+using System.IO;
+using System.Linq;
+using System.Text;
+using System.Threading.Tasks;
+using static SpooninDrawer.Objects.Screens.SettingsScreen;
+using static SpooninDrawer.States.Splash.SplashInputCommand;
 
 namespace SpooninDrawer.States.Splash
 {
@@ -80,6 +81,9 @@ namespace SpooninDrawer.States.Splash
 
         private bool mouseOveredButton = false;
         private bool mouseUnoveredButton = false;
+
+        public bool isLoadingScreen = false;
+        private float fadeTransparency = 1f;
         public SplashState(Resolution resolution)
         {
             _displayResolution = resolution;
@@ -746,10 +750,21 @@ namespace SpooninDrawer.States.Splash
         }
         public void ReturnToTitle()
         {
+            
             settingsDataManager.SaveSettingsData();
             NotifyEvent(new BaseGameStateEvent.GameQuit());
             GameplayState gameState = (GameplayState)StoredState;
-            gameState?.returnToTitle(_displayResolution);
+            gameState?.returnToTitle(_displayResolution);            
+
+        }
+        private Texture2D GetScreenBoxTexture(GraphicsDevice graphicsDevice)
+        {
+            Texture2D _screenBoxTexture = null;
+
+            _screenBoxTexture = new Texture2D(graphicsDevice, 1, 1);
+            _screenBoxTexture.SetData<Color>(new Color[] { Color.White });
+        
+            return _screenBoxTexture;
         }
         public override void UpdateGameState(GameTime gameTime)
         {
@@ -787,17 +802,24 @@ namespace SpooninDrawer.States.Splash
         public override void Render(SpriteBatch spriteBatch)
         {
             base.Render(spriteBatch);
-            /*if (currentScreen.hasButtons)
+
+            if (isLoadingScreen)
             {
-                BaseScreenwithButtons holder = (BaseScreenwithButtons)currentScreen;
-                foreach (SplashRectangle[] rect in holder.ButtonRectangles)
+                var screenBoxTexture = GetScreenBoxTexture(spriteBatch.GraphicsDevice);
+                var viewportRectangle = new Rectangle(0, 0, _viewportWidth, _viewportHeight);
+
+
+                if (fadeTransparency > 0f)
                 {
-                    foreach (SplashRectangle rect2 in rect)
-                    {
-                        spriteBatch.Draw(blankTexture, new Vector2(rect2.Rectangle.X, rect2.Rectangle.Y), rect2.Rectangle, Color.Crimson * 0.5f);
-                    }
+                    spriteBatch.Draw(screenBoxTexture, viewportRectangle, Color.Black * fadeTransparency);
+                    fadeTransparency -= .02f;
                 }
-            }*/
+                else
+                {
+                    fadeTransparency = 1f;
+                    isLoadingScreen = false;
+                }
+            }
         }
     }
 }

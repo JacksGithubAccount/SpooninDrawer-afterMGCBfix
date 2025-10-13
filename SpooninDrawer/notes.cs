@@ -685,6 +685,10 @@ namespace SpooninDrawer
          *-adjusted sound for drawer slide
          *-I think the game is ready to ship
          *-need to figure out git lfs
+         *4/27/2025
+         *-found a problem, full screen is busted. Or not, it functions well enough.
+         *10/13/2025
+         *-added loading screens to start, end and quit
          */
 }
     }

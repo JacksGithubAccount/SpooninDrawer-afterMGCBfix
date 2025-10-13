@@ -8,6 +8,7 @@ using MonoGame.Extended;
 
 using System;
 using System.Collections.Generic;
+using System.Collections;
 using System.Linq;
 using System.Text;
 using System.Threading.Tasks;
@@ -42,7 +43,8 @@ namespace SpooninDrawer.Engine.States.Gameplay
         DialogState,
         SpooninDrawerState,
         CreditState,
-        EndingState
+        EndingState,
+        LoadingState
     }
     public class GameplayState : BaseGameState
     {
@@ -122,6 +124,8 @@ namespace SpooninDrawer.Engine.States.Gameplay
         private GameplayStateStates PreviousGameplayStateStates;
         Random rngesus = new Random();
 
+        private float fadeTransparency = 1f;
+
         public GameplayState(Resolution resolution, SoundManager soundManager)
         {
             _displayResolution = resolution;
@@ -132,7 +136,7 @@ namespace SpooninDrawer.Engine.States.Gameplay
             base.Initialize(contentManager, window, graphicsDevice, graphicsDeviceManager);
             player1 = new Player();
             interactableManager = new InteractableManager();
-            ChangeGameStateState(GameplayStateStates.MainGameState);            
+            ChangeGameStateState(GameplayStateStates.LoadingState);            
         }
         public override void LoadContent(ContentManager content)
         {
@@ -266,8 +270,7 @@ namespace SpooninDrawer.Engine.States.Gameplay
 
 
                 ResetGame();
-                PopupManager.ActivateDialogBox(StoredDialog.startingDialog);
-                ChangeGameStateState(GameplayStateStates.DialogState);
+                
             }
             catch (Exception e) 
             {
@@ -480,7 +483,7 @@ namespace SpooninDrawer.Engine.States.Gameplay
                     }
                     if (cmd is GameplayInputCommand.PlayerMoveUp && !_playerDead)
                     {
-                        //DisplayMinigameDialog();
+                        DisplayMinigameDialog();
                     }
                     if (cmd is GameplayInputCommand.PlayerMoveDown && !_playerDead)
                     {
@@ -517,6 +520,16 @@ namespace SpooninDrawer.Engine.States.Gameplay
                     }
                 });
             }
+            else if (CurrentGameplayStateStates == GameplayStateStates.LoadingState)
+            {
+                InputManager.GetCommands(cmd =>
+                {
+                    if (cmd is GameplayInputCommand.PlayerAction && !_playerDead)
+                    {
+
+                    }
+                });
+            }
             else if (CurrentGameplayStateStates == GameplayStateStates.EndingState)
             {
                 InputManager.GetCommands(cmd =>
@@ -526,6 +539,7 @@ namespace SpooninDrawer.Engine.States.Gameplay
                         menuActivate = true;
                         var v = (SplashState)menuGameState;
                         v.ReturnToTitle();
+
                     }
                 });
             }
@@ -612,6 +626,24 @@ namespace SpooninDrawer.Engine.States.Gameplay
                 spriteBatch.Draw(screenBoxTexture, viewportRectangle, Color.Black * 0.7f);
                 PopupManager.RollCreditsBox.Render(spriteBatch);
             }
+            if(CurrentGameplayStateStates == GameplayStateStates.LoadingState)
+            {
+                var screenBoxTexture = GetScreenBoxTexture(spriteBatch.GraphicsDevice);
+                var viewportRectangle = new Rectangle((int)_camera.Position.X, (int)_camera.Position.Y, _viewportWidth, _viewportHeight);
+
+                
+                if (fadeTransparency > 0f)
+                {
+                    spriteBatch.Draw(screenBoxTexture, viewportRectangle, Color.Black * fadeTransparency);
+                    fadeTransparency -= .02f;
+                }
+                else if(PreviousGameplayStateStates != GameplayStateStates.CreditState || PreviousGameplayStateStates!=GameplayStateStates.MainGameState)
+                {
+                    fadeTransparency = 1f;
+                    PopupManager.ActivateDialogBox(StoredDialog.startingDialog);
+                    ChangeGameStateState(GameplayStateStates.DialogState);
+                }                
+            }
             if (menuActivate)
             {
                 menuGameState.Render(spriteBatch);
@@ -687,7 +719,10 @@ namespace SpooninDrawer.Engine.States.Gameplay
             paused = false;
             menuActivate = false;
             _soundManager.UnloadAllSound();
-            SwitchState(new SplashState(_displayResolution));
+            SplashState splashState = new SplashState(_displayResolution);
+            splashState.isLoadingScreen = true;
+            SwitchState(splashState);
+            
         }
         private void ChangeGameStateState(GameplayStateStates gameplayStateState)
         {
